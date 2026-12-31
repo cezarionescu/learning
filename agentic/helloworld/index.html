@@ -15,6 +15,8 @@
       padding: 16px;
       font-family: system-ui, sans-serif;
     }
+    h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
+    #path { white-space: pre-line; }
     h1 { font-size: 2.5rem; margin: 0 0 1rem; }
     p { font-size: 1.25rem; margin: 0.25rem 0; }
     #time { font-size: 3rem; font-variant-numeric: tabular-nums; }
@@ -27,6 +29,13 @@
     <p id="time">--:--:--</p>
     <p id="date"></p>
     <p id="zone"></p>
+
+    <h2>Your location</h2>
+    <p id="coords">Waiting for permission…</p>
+
+    <h2>Connection to the server</h2>
+    <p>Browsers cannot list network hops. These are the measurable stages.</p>
+    <p id="path"></p>
     <noscript><p>Enable JavaScript to see your local time.</p></noscript>
   </main>
   <script>
@@ -42,6 +51,39 @@
     }
     update();
     setInterval(update, 1000);
+
+    // Location stays in the browser; nothing is sent anywhere.
+    const coords = document.getElementById("coords");
+    if (!navigator.geolocation) {
+      coords.textContent = "This browser does not support geolocation.";
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords: c }) => {
+          coords.textContent = c.latitude.toFixed(6) + ", " + c.longitude.toFixed(6) +
+            " (accuracy about " + Math.round(c.accuracy) + " m)";
+        },
+        err => { coords.textContent = "Location unavailable: " + err.message; },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    }
+
+    // Timings of the request that loaded this page.
+    const path = document.getElementById("path");
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (!location.protocol.startsWith("http") || !nav) {
+      path.textContent = "Not available: the page was not loaded from a web server.";
+    } else {
+      const ms = (a, b) => Math.round(b - a) + " ms";
+      const tls = nav.secureConnectionStart;
+      path.textContent = [
+        "Your browser",
+        "↓ DNS lookup: " + ms(nav.domainLookupStart, nav.domainLookupEnd),
+        "↓ Connect: " + ms(nav.connectStart, tls || nav.connectEnd),
+        "↓ TLS handshake: " + (tls ? ms(tls, nav.connectEnd) : "none measured"),
+        "↓ Wait for first byte: " + ms(nav.requestStart, nav.responseStart),
+        location.host + " (" + (nav.nextHopProtocol || "protocol unknown") + ")"
+      ].join("\n");
+    }
   </script>
 </body>
 </html>
