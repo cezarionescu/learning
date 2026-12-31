@@ -16,6 +16,7 @@
       font-family: system-ui, sans-serif;
     }
     h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
+    #map { width: min(90vw, 600px); height: 350px; border: 0; margin-top: 0.75rem; }
     #path { white-space: pre-line; }
     h1 { font-size: 2.5rem; margin: 0 0 1rem; }
     p { font-size: 1.25rem; margin: 0.25rem 0; }
@@ -32,6 +33,11 @@
 
     <h2>Your location</h2>
     <p id="coords">Waiting for permission…</p>
+    <div id="mapbox" hidden>
+      <iframe id="map" title="Map of your location" loading="lazy"></iframe>
+      <p><a id="maplink" target="_blank" rel="noopener">Open in Google Maps</a></p>
+      <p><small>The map sends your coordinates to Google.</small></p>
+    </div>
 
     <h2>Connection to the server</h2>
     <p>Browsers cannot list network hops. These are the measurable stages.</p>
@@ -52,7 +58,7 @@
     update();
     setInterval(update, 1000);
 
-    // Location stays in the browser; nothing is sent anywhere.
+    // Coordinates are sent to Google only to draw the map.
     const coords = document.getElementById("coords");
     if (!navigator.geolocation) {
       coords.textContent = "This browser does not support geolocation.";
@@ -61,6 +67,12 @@
         ({ coords: c }) => {
           coords.textContent = c.latitude.toFixed(6) + ", " + c.longitude.toFixed(6) +
             " (accuracy about " + Math.round(c.accuracy) + " m)";
+          const q = encodeURIComponent(c.latitude.toFixed(6) + "," + c.longitude.toFixed(6));
+          document.getElementById("map").src =
+            "https://www.google.com/maps?q=" + q + "&z=16&output=embed";
+          document.getElementById("maplink").href =
+            "https://www.google.com/maps/search/?api=1&query=" + q;
+          document.getElementById("mapbox").hidden = false;
         },
         err => { coords.textContent = "Location unavailable: " + err.message; },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
