@@ -1,0 +1,8 @@
+{
+	# Needed for IP addresses, where browsers send no server name.
+	default_sni {$SITE_ADDRESS}
+}
+
+{$SITE_ADDRESS} {
+	reverse_proxy web:80
+}
