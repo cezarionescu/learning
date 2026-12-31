@@ -65,8 +65,7 @@
     } else {
       navigator.geolocation.getCurrentPosition(
         ({ coords: c }) => {
-          coords.textContent = c.latitude.toFixed(6) + ", " + c.longitude.toFixed(6) +
-            " (accuracy about " + Math.round(c.accuracy) + " m)";
+          coords.textContent = "Accuracy about " + Math.round(c.accuracy) + " m";
           const q = encodeURIComponent(c.latitude.toFixed(6) + "," + c.longitude.toFixed(6));
           document.getElementById("map").src =
             "https://www.google.com/maps?q=" + q + "&z=16&output=embed";
