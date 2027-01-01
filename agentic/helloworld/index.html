@@ -17,6 +17,10 @@
     }
     h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
     #map { width: min(90vw, 600px); height: 350px; border: 0; margin-top: 0.75rem; }
+    #loader { width: 40px; height: 40px; margin: 1rem auto; border-radius: 50%;
+      border: 4px solid #8884; border-top-color: #4285f4; animation: spin 1s linear infinite; }
+    #loader[hidden] { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     #path { white-space: pre-line; }
     h1 { font-size: 2.5rem; margin: 0 0 1rem; }
     p { font-size: 1.25rem; margin: 0.25rem 0; }
@@ -33,8 +37,9 @@
 
     <h2>Your location</h2>
     <p id="coords">Waiting for permission…</p>
+    <div id="loader" role="status" aria-label="Loading map"></div>
     <div id="mapbox" hidden>
-      <iframe id="map" title="Map of your location" loading="lazy"></iframe>
+      <iframe id="map" title="Map of your location"></iframe>
       <p><a id="maplink" target="_blank" rel="noopener">Open in Google Maps</a></p>
       <p><small>The map sends your coordinates to Google.</small></p>
     </div>
@@ -60,20 +65,27 @@
 
     // Coordinates are sent to Google only to draw the map.
     const coords = document.getElementById("coords");
+    const loader = document.getElementById("loader");
     if (!navigator.geolocation) {
       coords.textContent = "This browser does not support geolocation.";
+      loader.hidden = true;
     } else {
       navigator.geolocation.getCurrentPosition(
         ({ coords: c }) => {
           coords.textContent = "Accuracy about " + Math.round(c.accuracy) + " m";
           const q = encodeURIComponent(c.latitude.toFixed(6) + "," + c.longitude.toFixed(6));
-          document.getElementById("map").src =
+          const map = document.getElementById("map");
+          map.onload = () => { loader.hidden = true; };
+          map.src =
             "https://www.google.com/maps?q=" + q + "&z=16&output=embed";
           document.getElementById("maplink").href =
             "https://www.google.com/maps/search/?api=1&query=" + q;
           document.getElementById("mapbox").hidden = false;
         },
-        err => { coords.textContent = "Location unavailable: " + err.message; },
+        err => {
+          coords.textContent = "Location unavailable: " + err.message;
+          loader.hidden = true;
+        },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
